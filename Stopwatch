@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stopwatch with Lap Export</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  body {
+    font-family: "Segoe UI", sans-serif;
+    background: #f9fafb;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px;
+  }
+  h1 {
+    margin-bottom: 20px;
+  }
+  .timer {
+    font-size: 48px;
+    margin: 20px 0;
+    font-weight: bold;
+  }
+  button {
+    margin: 5px;
+    padding: 10px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover {
+    opacity: 0.8;
+  }
+  #startBtn { background-color: #4CAF50; color: white; }
+  #lapBtn { background-color: #2196F3; color: white; }
+  #stopBtn { background-color: #f44336; color: white; }
+  #resetBtn { background-color: #9e9e9e; color: white; }
+  #exportBtn { background-color: #ff9800; color: white; }
+
+  table {
+    margin-top: 20px;
+    border-collapse: collapse;
+    width: 300px;
+  }
+  th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+  }
+  th {
+    background-color: #e0e0e0;
+  }
+</style>
+</head>
+<body>
+
+<h1>⏱ Stopwatch with Lap Export</h1>
+<div class="timer" id="display">0.0</div>
+
+<div>
+  <button id="startBtn">Start</button>
+  <button id="lapBtn" disabled>Lap</button>
+  <button id="stopBtn" disabled>Stop</button>
+  <button id="resetBtn" disabled>Reset</button>
+  <button id="exportBtn" disabled>Export</button>
+</div>
+
+<table id="lapsTable" hidden>
+  <thead>
+    <tr><th>Lap</th><th>Time (s)</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+let startTime, interval, elapsed = 0;
+let laps = [];
+
+const display = document.getElementById("display");
+const lapBtn = document.getElementById("lapBtn");
+const stopBtn = document.getElementById("stopBtn");
+const startBtn = document.getElementById("startBtn");
+const resetBtn = document.getElementById("resetBtn");
+const exportBtn = document.getElementById("exportBtn");
+const lapsTable = document.getElementById("lapsTable");
+const tbody = document.querySelector("#lapsTable tbody");
+
+function updateDisplay() {
+  const now = Date.now();
+  const diff = (now - startTime + elapsed) / 1000;
+  display.textContent = diff.toFixed(1);
+}
+
+startBtn.onclick = () => {
+  startTime = Date.now();
+  interval = setInterval(updateDisplay, 100);
+  startBtn.disabled = true;
+  lapBtn.disabled = false;
+  stopBtn.disabled = false;
+  resetBtn.disabled = false;
+};
+
+lapBtn.onclick = () => {
+  const current = parseFloat(display.textContent);
+  laps.push(current);
+  renderLaps();
+  lapsTable.hidden = false;
+  exportBtn.disabled = false;
+};
+
+stopBtn.onclick = () => {
+  clearInterval(interval);
+  elapsed += Date.now() - startTime;
+  startBtn.disabled = false;
+  lapBtn.disabled = true;
+  stopBtn.disabled = true;
+};
+
+resetBtn.onclick = () => {
+  clearInterval(interval);
+  display.textContent = "0.0";
+  laps = [];
+  elapsed = 0;
+  tbody.innerHTML = "";
+  lapsTable.hidden = true;
+  exportBtn.disabled = true;
+  startBtn.disabled = false;
+  lapBtn.disabled = true;
+  stopBtn.disabled = true;
+};
+
+function renderLaps() {
+  tbody.innerHTML = "";
+  laps.forEach((time, index) => {
+    const row = `<tr><td>${index + 1}</td><td>${time.toFixed(1)}</td></tr>`;
+    tbody.innerHTML += row;
+  });
+}
+
+// Export laps to Excel
+exportBtn.onclick = () => {
+  if (laps.length === 0) return;
+  const data = [["Lap", "Time (s)"], ...laps.map((t, i) => [i + 1, t.toFixed(1)])];
+  const worksheet = XLSX.utils.aoa_to_sheet(data);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "Lap Times");
+  XLSX.writeFile(workbook, "lap_times.xlsx");
+};
+</script>
+
+</body>
+</html>
